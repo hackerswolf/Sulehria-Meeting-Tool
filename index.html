@@ -77,8 +77,16 @@ details ol,details ul{padding-inline-start:24px}
 </section>
 
 <section class="box" id="answerBox">
-<div class="label">جواب، اسے پڑھ کر بولیں</div>
+<div class="label">مختصر انگریزی جواب</div>
 <p id="answerEnglish" lang="en">Your answer will appear here.</p>
+<div class="row"><button class="chip" id="detailBtn" type="button">تفصیلی جواب دکھائیں</button></div>
+<p id="answerDetailed" lang="en" style="display:none;direction:ltr;text-align:left;font:18px/1.6 system-ui,Arial,sans-serif;color:#ffe9a8;overflow-wrap:anywhere"></p>
+</section>
+<section id="manualBox" style="margin-top:12px">
+<div class="label">AI کنکشن: Cloudflare Worker کا URL یہاں محفوظ کریں</div>
+<input id="workerUrl" type="url" inputmode="url" placeholder="https://your-worker.workers.dev" style="width:100%;direction:ltr;text-align:left;font:16px system-ui;padding:10px;border-radius:12px;border:1px solid #2b3d52;background:#0b0f14;color:white">
+<button class="chip" id="saveWorkerBtn" type="button" style="margin-top:8px">AI کنکشن محفوظ کریں</button>
+<p class="note">AI جواب کے لیے سوال کا متن OpenAI API تک بھیجا جائے گا۔ مائیک کی ریکارڈنگ فائل اپ لوڈ نہیں ہوتی۔ API key اس صفحے میں نہیں رکھی جاتی۔</p>
 </section>
 
 <section id="manualBox">
@@ -106,8 +114,8 @@ details ol,details ul{padding-inline-start:24px}
 <ol>
 <li>سننا شروع کریں دبانے پر براؤزر مائیکروفون کی اجازت مانگتا ہے۔</li>
 <li>اگر براؤزر میں Speech Recognition دستیاب ہو تو انگریزی آواز کو متن میں بدلتا ہے۔</li>
-<li>عام انٹرویو سوالات کے لیے تیار اردو ترجمہ اور انگریزی جواب دکھایا جاتا ہے۔</li>
-<li>دوسرے سوالات کا اصل انگریزی متن دکھایا جاتا ہے؛ ان کا جواب عمومی نمونے کے طور پر بنتا ہے، اس لیے بولنے سے پہلے ضرور پڑھیں اور درست کریں۔</li>
+<li>صرف انگریزی تقریر کی شناخت کی کوشش ہوتی ہے۔</li>
+<li>Cloudflare Worker منسلک ہونے پر AI کسی بھی شعبے کے سوال کا اردو ترجمہ، مختصر اور تفصیلی انگریزی جواب بناتا ہے۔</li>
 </ol>
 </details>
 
@@ -120,7 +128,7 @@ details ol,details ul{padding-inline-start:24px}
 <button class="plain-btn" id="downloadBtn" type="button">HTML فائل محفوظ کریں</button>
 <button class="plain-btn" id="clearBtn" type="button">سوالات کی فہرست صاف کریں</button>
 </div>
-<p class="note">رازداری: یہ فائل خود کوئی سوال یا آواز کسی سرور پر نہیں بھیجتی۔ براؤزر کی Speech Recognition سروس کی اپنی پالیسی لاگو ہو سکتی ہے۔</p>
+<p class="note">رازداری: براؤزر کی Speech Recognition سروس کی اپنی پالیسی لاگو ہو سکتی ہے۔ AI فعال ہونے پر شناخت شدہ سوال کا متن آپ کے Worker کے ذریعے OpenAI کو بھیجا جاتا ہے؛ آڈیو فائل نہیں بھیجی جاتی۔</p>
 </main>
 
 <script>
@@ -144,80 +152,60 @@ $("modeTop").addEventListener("click",()=>setMode("top",$("modeTop")));
 $("modeSide").addEventListener("click",()=>setMode("side",$("modeSide")));
 $("modeFull").addEventListener("click",()=>setMode("full",$("modeFull")));
 
-const knownQuestions=[
-[/how much experience|your experience|years of experience/i,"آپ کا تجربہ کتنا ہے؟"],
-[/driving licence|driving license|code\s?95/i,"کیا آپ کے پاس یورپی ڈرائیونگ لائسنس اور Code 95 ہے؟"],
-[/when can you start|start work|join|available/i,"آپ کام کب شروع کر سکتے ہیں؟"],
-[/salary|pay|wage|expect/i,"آپ کتنی تنخواہ چاہتے ہیں؟"],
-[/where are you (from|now)|where do you live/i,"آپ کہاں سے ہیں اور اس وقت کہاں رہتے ہیں؟"],
-[/what.*(drive|vehicle|truck)|which vehicle/i,"آپ کون سی گاڑیاں چلا چکے ہیں؟"],
-[/english|speak.*language/i,"کیا آپ انگریزی بول سکتے ہیں؟"],
-[/visa|work permit|relocat|sponsor/i,"کیا آپ کو ویزا یا ورک پرمٹ درکار ہوگا؟"],
-[/your name|introduce|tell me about yourself/i,"اپنا تعارف کروائیں۔"],
-[/why.*(europe|this job|us|company)/i,"آپ یہ کام یا یورپ کیوں چاہتے ہیں؟"],
-[/age|old are you/i,"آپ کی عمر کتنی ہے؟"],
-[/accident|fine|penalt|record/i,"کیا کبھی حادثہ یا جرمانہ ہوا ہے؟"],
-[/night|weekend|long distance|international/i,"کیا آپ رات، ہفتے کے آخر یا طویل سفر پر کام کر سکتے ہیں؟"],
-[/document|passport/i,"آپ کے کاغذات اور پاسپورٹ تیار ہیں؟"],
-[/question.*for (me|us)/i,"کیا آپ کا ہم سے کوئی سوال ہے؟"],
-[/thank/i,"شکریہ۔"],
-[/hello|hi\b|good morning|good afternoon/i,"السلام علیکم، آپ سے بات کرکے خوشی ہوئی۔"]
-];
-function questionInUrdu(q){
-  for(const [pattern,translation] of knownQuestions){if(pattern.test(q))return translation;}
-  return "سوال کا مکمل اردو ترجمہ دستیاب نہیں۔ اصل انگریزی سوال نیچے درج ہے۔";
+let conversation=[];
+const workerInput=$("workerUrl");
+try{workerInput.value=localStorage.getItem("sulehria_worker_url")||"";}catch(e){}
+$("saveWorkerBtn").addEventListener("click",()=>{
+  const value=workerInput.value.trim().replace(/\/$/,"");
+  if(value && !/^https:\/\//i.test(value)){statusLine.textContent="Worker URL لازماً https:// سے شروع ہو۔";return;}
+  try{localStorage.setItem("sulehria_worker_url",value);}catch(e){}
+  statusLine.textContent=value?"AI Worker کا URL محفوظ ہوگیا۔":"AI URL خالی کردیا گیا۔";
+});
+$("detailBtn").addEventListener("click",()=>{
+  const el=$("answerDetailed");el.style.display=el.style.display==="none"?"block":"none";
+  $("detailBtn").textContent=el.style.display==="none"?"تفصیلی جواب دکھائیں":"تفصیلی جواب چھپائیں";
+});
+function englishOnly(q){return /^[\x00-\x7F\s]*$/.test(q);}
+async function askAI(q){
+  const endpoint=(workerInput.value||"").trim().replace(/\/$/,"");
+  if(!endpoint){
+    questionUrdu.textContent="AI کنکشن ابھی منسلک نہیں۔";
+    answerEnglish.textContent="Paste your Cloudflare Worker URL above and save it to enable AI answers.";
+    statusLine.textContent="پہلے AI Worker کا URL محفوظ کریں۔";return;
+  }
+  statusLine.textContent="AI سوال کا ترجمہ اور جواب تیار کر رہا ہے…";
+  answerEnglish.textContent="Preparing answer…";
+  try{
+    const response=await fetch(endpoint+"/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,history:conversation.slice(-8)})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+    if(!data.question_urdu||!data.answer_english)throw new Error("Worker نے مکمل جواب نہیں دیا۔");
+    questionUrdu.textContent=data.question_urdu;
+    answerEnglish.textContent=data.answer_english;
+    $("answerDetailed").textContent=data.answer_detailed||"";
+    $("answerDetailed").style.display="none";
+    $("detailBtn").textContent="تفصیلی جواب دکھائیں";
+    conversation.push({question:q,question_urdu:data.question_urdu,answer_english:data.answer_english});
+    if(conversation.length>12)conversation=conversation.slice(-12);
+    addHistory(data.question_urdu,data.answer_english);
+    statusLine.textContent="AI جواب تیار ہے۔ بولنے سے پہلے اپنی معلومات کے مطابق تصدیق کریں۔";
+  }catch(err){
+    answerEnglish.textContent="AI جواب دستیاب نہیں: "+err.message;
+    statusLine.textContent="AI کنکشن میں مسئلہ ہے۔ Worker URL اور اس کی تعیناتی چیک کریں۔";
+  }
 }
-function makeAnswer(original){
-  const q=original.toLowerCase();
-  if(/how much experience|your experience|years/.test(q))
-    return "I have around seven years of experience driving heavy vehicles, including trailers, dump trucks and Dyna trucks.";
-  if(/code\s?95/.test(q))
-    return "I do not have Code 95 yet. I am willing to complete the required training and obtain it through the proper process.";
-  if(/driving licence|driving license|licence|license/.test(q))
-    return "I hold a Saudi heavy vehicle driving licence. I do not have a European licence yet, and I am willing to follow the required process.";
-  if(/when can you start|start work|join|available/.test(q))
-    return "I can start as soon as the work permit and required documents are ready.";
-  if(/salary|pay|wage|expect/.test(q))
-    return "I am looking for a fair salary according to the job responsibilities and your company policy. May I know the salary range for this position?";
-  if(/where are you|from|live|based/.test(q))
-    return "I am from Pakistan, and I am currently working in Saudi Arabia.";
-  if(/what.*(drive|vehicle|truck)|which vehicle/.test(q))
-    return "I have experience driving trailers, dump trucks and Dyna trucks, including long-distance routes.";
-  if(/english|speak|language/.test(q))
-    return "My English is basic, but I can understand work instructions and I am improving my English.";
-  if(/visa|work permit|relocat|sponsor/.test(q))
-    return "I will need the appropriate work permit and legal sponsorship. I am looking for a fully legal employment process.";
-  if(/your name|introduce|tell me about yourself/.test(q))
-    return "My name is Abdul Jabbar. I am a heavy vehicle driver with around seven years of driving experience, currently working in Saudi Arabia.";
-  if(/why/.test(q))
-    return "I am looking for a stable, legal job where I can use my driving experience, work responsibly and build a better future.";
-  if(/accident|fine|penalt|record/.test(q))
-    return "I always try to drive safely and follow traffic rules. I can explain my driving record and any relevant details honestly.";
-  if(/night|weekend|long distance|international|hours/.test(q))
-    return "I am experienced with long-distance routes and can discuss flexible working hours according to the job requirements.";
-  if(/document|passport/.test(q))
-    return "My passport is available, and I can provide the required documents for your review.";
-  if(/question.*for/.test(q))
-    return "Yes, please. What are the next steps, and how long does the work permit process usually take?";
-  if(/thank/.test(q))
-    return "Thank you very much for your time. I appreciate this opportunity.";
-  if(/hello|hi\b|good morning|good afternoon/.test(q))
-    return "Hello, thank you for this opportunity. I am ready for your questions.";
-  return "Thank you for the question. I have relevant heavy vehicle driving experience, I take safety seriously, and I am ready to learn your company procedures. Could you please explain the specific requirements?";
+function addHistory(urdu,answer){
+  if(firstHistory){historyList.innerHTML="";firstHistory=false;}
+  const li=document.createElement("li"),hq=document.createElement("div"),ha=document.createElement("div");
+  hq.className="h-q";hq.textContent=urdu;ha.className="h-a";ha.textContent=answer;
+  li.append(hq,ha);historyList.prepend(li);
 }
 function showQuestion(text){
-  const q=String(text||"").trim();
-  if(!q)return;
-  const urdu=questionInUrdu(q), answer=makeAnswer(q);
-  questionUrdu.textContent=urdu;
+  const q=String(text||"").trim();if(!q)return;
+  if(!englishOnly(q)){statusLine.textContent="صرف انگریزی سوال قبول ہوگا۔";return;}
   questionEnglish.textContent=q;
-  answerEnglish.textContent=answer;
-  statusLine.textContent="سوال موصول ہوا۔ جواب پڑھ کر اپنی صورتِ حال کے مطابق بولیں۔";
-  if(firstHistory){historyList.innerHTML="";firstHistory=false;}
-  const li=document.createElement("li"), hq=document.createElement("div"), ha=document.createElement("div");
-  hq.className="h-q";hq.textContent=urdu;
-  ha.className="h-a";ha.textContent=answer;
-  li.append(hq,ha);historyList.prepend(li);
+  questionUrdu.textContent="اردو ترجمہ تیار ہو رہا ہے…";
+  askAI(q);
 }
 function explainError(err){
   const name=err&&err.name?err.name:"UnknownError";
@@ -287,11 +275,16 @@ async function startListening(){
     recognition.continuous=true;
     recognition.interimResults=false;
     recognition.maxAlternatives=1;
+    let lastTranscript="",lastTranscriptAt=0;
     recognition.onresult=(event)=>{
       for(let i=event.resultIndex;i<event.results.length;i++){
         if(event.results[i].isFinal){
           const transcript=event.results[i][0]&&event.results[i][0].transcript;
-          if(transcript)showQuestion(transcript);
+          const clean=String(transcript||"").trim();
+          const now=Date.now();
+          if(clean&&englishOnly(clean)&&(clean!==lastTranscript||now-lastTranscriptAt>5000)){
+            lastTranscript=clean;lastTranscriptAt=now;showQuestion(clean);
+          }
         }
       }
     };
