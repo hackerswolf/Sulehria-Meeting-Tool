@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0f14">
+<title>سلہری میٹنگ ٹول</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%;background:#0b0f14;color:#f4f7fa}
+body{font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic",serif;line-height:2;padding-bottom:max(env(safe-area-inset-bottom),12px)}
+button,input{font:inherit;min-height:44px}
+button{cursor:pointer}
+#tool{width:100%;max-width:900px;margin:auto;padding:12px 14px 36px}
+body.side #tool{width:62%;margin:0 0 0 auto}
+body.full #tool{width:100%;max-width:none}
+h1{font-size:26px;margin:4px 0 0}
+.small-note{color:#9fb3c8;font-size:15px;line-height:1.9;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip,.plain-btn{background:#16202b;color:#dbe7f3;border:1px solid #2b3d52;border-radius:999px;padding:7px 14px;font-size:16px}
+.chip.on{background:#f5b301;color:#141414;border-color:#f5b301;font-weight:700}
+#listenBtn{width:100%;background:#1db954;color:#06130a;border:0;border-radius:16px;font-size:24px;font-weight:700;padding:12px;line-height:1.9}
+#listenBtn.listening{background:#e5484d;color:white}
+#status{text-align:center;color:#ffd75e;font-size:17px;min-height:36px;margin:6px 0}
+#levelWrap{height:12px;background:#16202b;border-radius:999px;overflow:hidden;margin:6px 0 12px}
+#levelBar{height:100%;width:0;background:#1db954;transition:width .1s linear}
+.box{border-radius:18px;padding:14px 18px;margin:12px 0}
+.label{font-size:15px;color:#9fb3c8;line-height:1.8}
+#questionBox{background:#12202f;border:1px solid #24405c}
+#questionUrdu{font-size:clamp(26px,6vw,42px);font-weight:600;line-height:2;margin:0}
+#questionEnglish{direction:ltr;text-align:left;font:17px/1.5 system-ui,Arial,sans-serif;color:#9fb3c8;margin:6px 0 0;overflow-wrap:anywhere}
+#answerBox{background:#241d05;border:2px solid #f5b301}
+#answerEnglish{direction:ltr;text-align:left;font:800 clamp(30px,7vw,52px)/1.35 system-ui,Arial,sans-serif;color:#fff7dd;margin:0;overflow-wrap:anywhere}
+#errorBox{display:none;background:#2b1215;border:2px solid #e5484d;border-radius:18px;padding:14px 18px;margin:12px 0;font-size:16px;line-height:1.9}
+#errorBox .err{direction:ltr;font:14px system-ui,Arial,sans-serif;color:#ff9a9e;overflow-wrap:anywhere}
+#manualBox,details{background:#101820;border:1px solid #2b3d52;border-radius:18px;padding:14px 18px;margin:12px 0}
+#manualInput{width:100%;direction:ltr;text-align:left;font:18px system-ui,Arial,sans-serif;padding:10px 14px;border-radius:12px;border:1px solid #2b3d52;background:#0b0f14;color:white}
+.big-btn{width:100%;background:#f5b301;color:#141414;border:0;border-radius:14px;font-size:21px;font-weight:700;padding:10px;margin-top:10px}
+.plain-btn{border-radius:14px;font-size:17px}
+details summary{font-size:19px;font-weight:700;cursor:pointer}
+details p,details li{font-size:16px;line-height:2}
+details ol,details ul{padding-inline-start:24px}
+#historyList{list-style:none;padding:0;margin:0}
+#historyList li{border-top:1px solid #2b3d52;padding:10px 0}
+.h-q{font-size:19px;line-height:1.9}
+.h-a{direction:ltr;text-align:left;font:700 18px/1.5 system-ui,Arial,sans-serif;color:#ffe9a8;overflow-wrap:anywhere}
+.note{font-size:14px;color:#aebdca}
+@media(max-width:640px){body.side #tool{width:68%;padding-inline:8px}body.side h1{font-size:20px}body.side #questionUrdu{font-size:23px}body.side #answerEnglish{font-size:27px}}
+</style>
+</head>
+<body class="top">
+<main id="tool">
+<h1>سلہری میٹنگ ٹول</h1>
+<p class="small-note">کال یا میٹنگ کی آواز اسپیکر پر رکھیں۔ سامنے والے کا سوال سن کر ٹول اسے دکھانے اور جواب تیار کرنے کی کوشش کرے گا۔ سوال اردو میں اور جواب انگریزی میں نظر آئے گا۔</p>
+
+<div class="row" role="group" aria-label="ٹول کی جگہ">
+<button class="chip on" id="modeTop" type="button">اوپر</button>
+<button class="chip" id="modeSide" type="button">سائیڈ آدھی اسکرین</button>
+<button class="chip" id="modeFull" type="button">پوری اسکرین</button>
+</div>
+
+<button id="listenBtn" type="button">🎙 سننا شروع کریں</button>
+<p id="status" aria-live="polite">تیار ہے۔ سننا شروع کریں دبائیں۔</p>
+<div id="levelWrap" aria-label="مائیک کی آواز کی سطح"><div id="levelBar"></div></div>
+
+<div id="errorBox" role="alert">
+<strong>مائیک یا آواز کی شناخت شروع نہیں ہو سکی۔</strong>
+<p id="errorAdvice">براہِ کرم براؤزر کی سائٹ سیٹنگ میں مائیکروفون کی اجازت دیکھیں۔</p>
+<div class="err" id="errorName"></div>
+</div>
+
+<section class="box" id="questionBox">
+<div class="label">سوال (اردو میں)</div>
+<p id="questionUrdu">ابھی کوئی سوال نہیں آیا۔</p>
+<p id="questionEnglish"></p>
+</section>
+
+<section class="box" id="answerBox">
+<div class="label">جواب، اسے پڑھ کر بولیں</div>
+<p id="answerEnglish" lang="en">Your answer will appear here.</p>
+</section>
+
+<section id="manualBox">
+<div class="label">مائیک نہ چلے تو سوال خود انگریزی میں لکھیں</div>
+<input id="manualInput" type="text" lang="en" autocomplete="off" placeholder="Type the question here">
+<button class="big-btn" id="manualBtn" type="button">جواب بنائیں</button>
+<div class="row">
+<button class="chip sample" type="button" data-q="How much experience do you have?">تجربہ؟</button>
+<button class="chip sample" type="button" data-q="Do you have a European driving licence and Code 95?">لائسنس اور Code 95؟</button>
+<button class="chip sample" type="button" data-q="When can you start work?">کام کب شروع؟</button>
+<button class="chip sample" type="button" data-q="What salary do you expect?">تنخواہ؟</button>
+</div>
+</section>
+
+<details>
+<summary>مائیک اور براؤزر کی جانچ</summary>
+<p>یہ صفحہ HTTPS پر کھلنا چاہیے۔ اگر یہ کسی دوسری ویب سائٹ کے اندر embedded frame میں ہے تو میزبان ویب سائٹ کو مائیکروفون کی اجازت دینا بھی ضروری ہے۔</p>
+<button class="plain-btn" id="checkBtn" type="button">مائیک کی دستیابی چیک کریں</button>
+<p id="checkResult" aria-live="polite"></p>
+<p class="note">اہم: موبائل آپریٹنگ سسٹم بعض فون کالز یا دوسری ایپس کی آواز کو کسی تیسرے براؤزر ٹول تک پہنچنے سے روکتا ہے۔ اسپیکر پر آواز رکھنے کے باوجود ہر کال/ایپ میں سننا یقینی نہیں۔</p>
+</details>
+
+<details>
+<summary>یہ ٹول کیسے کام کرتا ہے؟</summary>
+<ol>
+<li>سننا شروع کریں دبانے پر براؤزر مائیکروفون کی اجازت مانگتا ہے۔</li>
+<li>اگر براؤزر میں Speech Recognition دستیاب ہو تو انگریزی آواز کو متن میں بدلتا ہے۔</li>
+<li>عام انٹرویو سوالات کے لیے تیار اردو ترجمہ اور انگریزی جواب دکھایا جاتا ہے۔</li>
+<li>دوسرے سوالات کا اصل انگریزی متن دکھایا جاتا ہے؛ ان کا جواب عمومی نمونے کے طور پر بنتا ہے، اس لیے بولنے سے پہلے ضرور پڑھیں اور درست کریں۔</li>
+</ol>
+</details>
+
+<details>
+<summary>پچھلے سوال اور جواب</summary>
+<ul id="historyList"><li>ابھی کوئی سوال نہیں آیا۔</li></ul>
+</details>
+
+<div class="row">
+<button class="plain-btn" id="downloadBtn" type="button">HTML فائل محفوظ کریں</button>
+<button class="plain-btn" id="clearBtn" type="button">سوالات کی فہرست صاف کریں</button>
+</div>
+<p class="note">رازداری: یہ فائل خود کوئی سوال یا آواز کسی سرور پر نہیں بھیجتی۔ براؤزر کی Speech Recognition سروس کی اپنی پالیسی لاگو ہو سکتی ہے۔</p>
+</main>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const listenBtn=$("listenBtn"), statusLine=$("status"), levelBar=$("levelBar");
+const errorBox=$("errorBox"), errorName=$("errorName"), errorAdvice=$("errorAdvice");
+const questionUrdu=$("questionUrdu"), questionEnglish=$("questionEnglish"), answerEnglish=$("answerEnglish");
+const manualInput=$("manualInput"), historyList=$("historyList");
+const SpeechRecognition=window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition=null, micStream=null, audioContext=null, analyser=null, meterFrame=null;
+let listening=false, restarting=false, firstHistory=true;
+
+function setMode(mode,button){
+  document.body.className=mode;
+  document.querySelectorAll("#modeTop,#modeSide,#modeFull").forEach(b=>b.classList.remove("on"));
+  button.classList.add("on");
+}
+$("modeTop").addEventListener("click",()=>setMode("top",$("modeTop")));
+$("modeSide").addEventListener("click",()=>setMode("side",$("modeSide")));
+$("modeFull").addEventListener("click",()=>setMode("full",$("modeFull")));
+
+const knownQuestions=[
+[/how much experience|your experience|years of experience/i,"آپ کا تجربہ کتنا ہے؟"],
+[/driving licence|driving license|code\s?95/i,"کیا آپ کے پاس یورپی ڈرائیونگ لائسنس اور Code 95 ہے؟"],
+[/when can you start|start work|join|available/i,"آپ کام کب شروع کر سکتے ہیں؟"],
+[/salary|pay|wage|expect/i,"آپ کتنی تنخواہ چاہتے ہیں؟"],
+[/where are you (from|now)|where do you live/i,"آپ کہاں سے ہیں اور اس وقت کہاں رہتے ہیں؟"],
+[/what.*(drive|vehicle|truck)|which vehicle/i,"آپ کون سی گاڑیاں چلا چکے ہیں؟"],
+[/english|speak.*language/i,"کیا آپ انگریزی بول سکتے ہیں؟"],
+[/visa|work permit|relocat|sponsor/i,"کیا آپ کو ویزا یا ورک پرمٹ درکار ہوگا؟"],
+[/your name|introduce|tell me about yourself/i,"اپنا تعارف کروائیں۔"],
+[/why.*(europe|this job|us|company)/i,"آپ یہ کام یا یورپ کیوں چاہتے ہیں؟"],
+[/age|old are you/i,"آپ کی عمر کتنی ہے؟"],
+[/accident|fine|penalt|record/i,"کیا کبھی حادثہ یا جرمانہ ہوا ہے؟"],
+[/night|weekend|long distance|international/i,"کیا آپ رات، ہفتے کے آخر یا طویل سفر پر کام کر سکتے ہیں؟"],
+[/document|passport/i,"آپ کے کاغذات اور پاسپورٹ تیار ہیں؟"],
+[/question.*for (me|us)/i,"کیا آپ کا ہم سے کوئی سوال ہے؟"],
+[/thank/i,"شکریہ۔"],
+[/hello|hi\b|good morning|good afternoon/i,"السلام علیکم، آپ سے بات کرکے خوشی ہوئی۔"]
+];
+function questionInUrdu(q){
+  for(const [pattern,translation] of knownQuestions){if(pattern.test(q))return translation;}
+  return "سوال کا مکمل اردو ترجمہ دستیاب نہیں۔ اصل انگریزی سوال نیچے درج ہے۔";
+}
+function makeAnswer(original){
+  const q=original.toLowerCase();
+  if(/how much experience|your experience|years/.test(q))
+    return "I have around seven years of experience driving heavy vehicles, including trailers, dump trucks and Dyna trucks.";
+  if(/code\s?95/.test(q))
+    return "I do not have Code 95 yet. I am willing to complete the required training and obtain it through the proper process.";
+  if(/driving licence|driving license|licence|license/.test(q))
+    return "I hold a Saudi heavy vehicle driving licence. I do not have a European licence yet, and I am willing to follow the required process.";
+  if(/when can you start|start work|join|available/.test(q))
+    return "I can start as soon as the work permit and required documents are ready.";
+  if(/salary|pay|wage|expect/.test(q))
+    return "I am looking for a fair salary according to the job responsibilities and your company policy. May I know the salary range for this position?";
+  if(/where are you|from|live|based/.test(q))
+    return "I am from Pakistan, and I am currently working in Saudi Arabia.";
+  if(/what.*(drive|vehicle|truck)|which vehicle/.test(q))
+    return "I have experience driving trailers, dump trucks and Dyna trucks, including long-distance routes.";
+  if(/english|speak|language/.test(q))
+    return "My English is basic, but I can understand work instructions and I am improving my English.";
+  if(/visa|work permit|relocat|sponsor/.test(q))
+    return "I will need the appropriate work permit and legal sponsorship. I am looking for a fully legal employment process.";
+  if(/your name|introduce|tell me about yourself/.test(q))
+    return "My name is Abdul Jabbar. I am a heavy vehicle driver with around seven years of driving experience, currently working in Saudi Arabia.";
+  if(/why/.test(q))
+    return "I am looking for a stable, legal job where I can use my driving experience, work responsibly and build a better future.";
+  if(/accident|fine|penalt|record/.test(q))
+    return "I always try to drive safely and follow traffic rules. I can explain my driving record and any relevant details honestly.";
+  if(/night|weekend|long distance|international|hours/.test(q))
+    return "I am experienced with long-distance routes and can discuss flexible working hours according to the job requirements.";
+  if(/document|passport/.test(q))
+    return "My passport is available, and I can provide the required documents for your review.";
+  if(/question.*for/.test(q))
+    return "Yes, please. What are the next steps, and how long does the work permit process usually take?";
+  if(/thank/.test(q))
+    return "Thank you very much for your time. I appreciate this opportunity.";
+  if(/hello|hi\b|good morning|good afternoon/.test(q))
+    return "Hello, thank you for this opportunity. I am ready for your questions.";
+  return "Thank you for the question. I have relevant heavy vehicle driving experience, I take safety seriously, and I am ready to learn your company procedures. Could you please explain the specific requirements?";
+}
+function showQuestion(text){
+  const q=String(text||"").trim();
+  if(!q)return;
+  const urdu=questionInUrdu(q), answer=makeAnswer(q);
+  questionUrdu.textContent=urdu;
+  questionEnglish.textContent=q;
+  answerEnglish.textContent=answer;
+  statusLine.textContent="سوال موصول ہوا۔ جواب پڑھ کر اپنی صورتِ حال کے مطابق بولیں۔";
+  if(firstHistory){historyList.innerHTML="";firstHistory=false;}
+  const li=document.createElement("li"), hq=document.createElement("div"), ha=document.createElement("div");
+  hq.className="h-q";hq.textContent=urdu;
+  ha.className="h-a";ha.textContent=answer;
+  li.append(hq,ha);historyList.prepend(li);
+}
+function explainError(err){
+  const name=err&&err.name?err.name:"UnknownError";
+  errorBox.style.display="block";errorName.textContent=name+(err&&err.message?": "+err.message:"");
+  let advice="Chrome میں اس سائٹ کی Microphone اجازت Allow کریں، صفحہ HTTPS پر کھولیں اور دوبارہ کوشش کریں۔";
+  if(name==="NotAllowedError"||name==="PermissionDeniedError") advice="مائیک کی اجازت رد یا بلاک ہے۔ Chrome Site settings میں Microphone کو Allow کریں اور Android Settings میں بھی Chrome کو مائیک کی اجازت دیں۔";
+  else if(name==="NotFoundError"||name==="DevicesNotFoundError") advice="فون میں دستیاب مائیکروفون نہیں ملا۔ مائیک/ہیڈسیٹ چیک کریں۔";
+  else if(name==="NotReadableError"||name==="TrackStartError") advice="مائیک کسی دوسری ایپ کے استعمال میں ہو سکتا ہے یا فون نے اسے بند کیا ہوا ہے۔ دوسری ریکارڈنگ ایپ بند کرکے دوبارہ کوشش کریں۔";
+  else if(name==="SecurityError"||name==="TypeError") advice="یہ صفحہ غیر محفوظ سیاق، محدود iframe یا میزبان ویب سائٹ کی اجازت کی وجہ سے مائیک نہیں کھول پا رہا۔ لنک کو براہِ راست Chrome میں HTTPS کے ذریعے کھولیں۔";
+  errorAdvice.textContent=advice;
+  statusLine.textContent="مائیک شروع نہیں ہو سکا۔ نیچے سوال لکھ کر بھیج سکتے ہیں۔";
+}
+function stopMeter(){
+  if(meterFrame)cancelAnimationFrame(meterFrame);
+  meterFrame=null;
+  if(audioContext){audioContext.close().catch(()=>{});audioContext=null;}
+  analyser=null;levelBar.style.width="0%";
+}
+function startMeter(stream){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    audioContext=new AC();
+    const source=audioContext.createMediaStreamSource(stream);
+    analyser=audioContext.createAnalyser();analyser.fftSize=256;
+    source.connect(analyser);
+    const data=new Uint8Array(analyser.frequencyBinCount);
+    const draw=()=>{
+      if(!analyser)return;
+      analyser.getByteTimeDomainData(data);
+      let sum=0;for(let i=0;i<data.length;i++){const v=(data[i]-128)/128;sum+=v*v;}
+      const rms=Math.sqrt(sum/data.length);
+      levelBar.style.width=Math.min(100,Math.round(rms*260))+"%";
+      meterFrame=requestAnimationFrame(draw);
+    };
+    draw();
+  }catch(e){/* آواز کی پٹی اختیاری ہے */}
+}
+function stopListening(){
+  listening=false;restarting=false;
+  if(recognition){try{recognition.onend=null;recognition.onerror=null;recognition.stop();}catch(e){} recognition=null;}
+  if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}
+  stopMeter();
+  listenBtn.classList.remove("listening");listenBtn.textContent="🎙 سننا شروع کریں";
+  statusLine.textContent="سننا بند ہے۔";
+}
+async function startListening(){
+  errorBox.style.display="none";
+  if(!window.isSecureContext){
+    explainError({name:"SecurityError",message:"اس صفحے کے لیے محفوظ HTTPS connection ضروری ہے۔"});
+    return;
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    explainError({name:"SecurityError",message:"اس براؤزر یا embedded page میں getUserMedia دستیاب نہیں۔"});
+    return;
+  }
+  if(!SpeechRecognition){
+    explainError({name:"SpeechRecognitionUnavailable",message:"اس براؤزر میں Web Speech Recognition دستیاب نہیں۔ مائیک اجازت کے باوجود خودکار تحریر نہیں بنے گی؛ دستی سوال والا خانہ استعمال کریں۔"});
+    return;
+  }
+  listenBtn.disabled=true;statusLine.textContent="مائیک کی اجازت مانگی جا رہی ہے…";
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    startMeter(micStream);
+    recognition=new SpeechRecognition();
+    recognition.lang="en-US";
+    recognition.continuous=true;
+    recognition.interimResults=false;
+    recognition.maxAlternatives=1;
+    recognition.onresult=(event)=>{
+      for(let i=event.resultIndex;i<event.results.length;i++){
+        if(event.results[i].isFinal){
+          const transcript=event.results[i][0]&&event.results[i][0].transcript;
+          if(transcript)showQuestion(transcript);
+        }
+      }
+    };
+    recognition.onerror=(event)=>{
+      const fatal=["not-allowed","service-not-allowed","audio-capture"].includes(event.error);
+      if(fatal){explainError({name:"SpeechRecognitionError",message:event.error});stopListening();}
+      else statusLine.textContent="آواز واضح نہیں ہوئی۔ اسپیکر کے قریب رکھیں اور جاری رکھیں۔";
+    };
+    recognition.onend=()=>{
+      if(listening&&!restarting){
+        restarting=true;
+        setTimeout(()=>{
+          restarting=false;
+          if(listening&&recognition){try{recognition.start();}catch(e){/* دوبارہ آغاز ناکام ہو تو اگلی کوشش پر */}
+          }
+        },350);
+      }
+    };
+    listening=true;
+    recognition.start();
+    listenBtn.classList.add("listening");listenBtn.textContent="■ سننا بند کریں";
+    statusLine.textContent="سن رہا ہے۔ سامنے والے کی آواز اسپیکر پر رکھیں۔";
+  }catch(err){
+    if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}
+    stopMeter();explainError(err);
+  }finally{listenBtn.disabled=false;}
+}
+listenBtn.addEventListener("click",()=>{if(listening)stopListening();else startListening();});
+$("manualBtn").addEventListener("click",()=>showQuestion(manualInput.value));
+manualInput.addEventListener("keydown",e=>{if(e.key==="Enter")showQuestion(manualInput.value);});
+document.querySelectorAll(".sample").forEach(b=>b.addEventListener("click",()=>{manualInput.value=b.dataset.q;showQuestion(b.dataset.q);}));
+$("checkBtn").addEventListener("click",async()=>{
+  const result=$("checkResult");
+  result.textContent="جانچ جاری ہے…";
+  if(!window.isSecureContext){result.textContent="یہ صفحہ HTTPS محفوظ کنکشن پر نہیں کھلا۔";return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){result.textContent="اس ماحول میں مائیک API دستیاب نہیں۔ ممکن ہے iframe یا براؤزر پابندی ہو۔";return;}
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:true});
+    const tracks=s.getAudioTracks().map(t=>t.label||"مائیکروفون دستیاب");
+    s.getTracks().forEach(t=>t.stop());
+    result.textContent="مائیک کی اجازت کامیاب۔ "+tracks.join(", ")+(SpeechRecognition?" آواز کی شناخت API دستیاب ہے۔":" آواز کی شناخت API دستیاب نہیں؛ دستی سوال استعمال کریں۔");
+  }catch(e){result.textContent="مائیک کی جانچ ناکام: "+(e.name||"Error")+"۔ "+(e.message||"");}
+});
+$("clearBtn").addEventListener("click",()=>{historyList.innerHTML="<li>ابھی کوئی سوال نہیں آیا۔</li>";firstHistory=true;});
+$("downloadBtn").addEventListener("click",()=>{
+  const source="<!doctype html>\n"+document.documentElement.outerHTML;
+  const blob=new Blob([source],{type:"text/html;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="sulehria-meeting-tool.html";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+});
+window.addEventListener("pagehide",()=>{if(listening)stopListening();});
+})();
+</script>
+</body>
+</html>
